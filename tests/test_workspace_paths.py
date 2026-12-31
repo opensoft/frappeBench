@@ -22,9 +22,7 @@ class WorkspacePaths(unittest.TestCase):
         self.home = Path(temp.name).resolve()
         (self.home / "projects").mkdir()
         self.repo = self.home / "projects" / "fixture"
-        self.env = dict(HOME=str(self.home), PATH=os.environ["PATH"], USER="fixture",
-                        COMPOSE_PROJECT_NAME="review", PROJECT_NAME="fixture",
-                        WORKSPACE_NAME="alpha")
+        self.env = dict(HOME=str(self.home), PATH=os.environ["PATH"], USER="fixture")
         for folder in (".devcontainer", "devcontainer.example"):
             dest = self.repo / folder
             dest.mkdir(parents=True)
@@ -34,9 +32,12 @@ class WorkspacePaths(unittest.TestCase):
 
     def render(self, workspace):
         config = workspace / ".devcontainer"
-        self.assertIn('"workspaceFolder": "/workspace"', (config / "devcontainer.json").read_text())
+        # These JSONC templates use full-line comments.
+        lines = (config / "devcontainer.json").read_text().splitlines()
+        settings = json.loads("\n".join(s for s in lines if not s.lstrip().startswith("//")))
+        self.assertEqual(settings["workspaceFolder"], "/workspace")
         result = subprocess.check_output([
-            "docker", "compose", "--env-file", os.devnull, "--profile", "*",
+            "docker", "compose", "--env-file", ".env", "--profile", "*",
             "-f", "docker-compose.yml", "-f", "docker-compose.override.yml",
             "config", "--no-env-resolution", "--format", "json",
         ], cwd=config, env=self.env, text=True, timeout=30)
@@ -46,7 +47,11 @@ class WorkspacePaths(unittest.TestCase):
         app = volumes["frappe"]
         self.assertEqual(Path(app["/workspace"]["source"]), workspace)
         projects = app["/workspace/projects"]
-        self.assertEqual(projects["type"], "bind")
+        for target in ("/workspace/projects", "/repo/scripts", "/frappebench/.devcontainer"):
+            if target in app:
+                self.assertEqual(app[target]["type"], "bind")
+                # Compose omits the default true flag. Require an explicit false.
+                self.assertIs(app[target]["bind"].get("create_host_path"), False)
         self.assertFalse(projects.get("read_only", False))
         self.assertEqual(Path(projects["source"]), self.home / "projects")
         for name, mounts in volumes.items():
@@ -106,6 +111,8 @@ detect_project_context() {
                 for name in ("frappe-stack.json", ".env"):
                     self.assertTrue((Path(config["source"]) / name).is_file())
                 settings = (workspace / ".devcontainer/.env").read_text().splitlines()
+                self.assertIn("PROJECT_NAME=fixture", settings)
+                self.assertIn("COMPOSE_PROJECT_NAME=frappe-alpha", settings)
                 self.assertIn("WORKSPACE_NAME=alpha", settings)
                 self.assertIn("FRAPPE_BENCH_PATH=/workspace/bench", settings)
                 mount = volumes["/repo/scripts"]

@@ -153,7 +153,9 @@ For detailed Layer 2 tools and rationale, see [Architecture Documentation](docs/
 The editor stays at `/workspace`. The `frappe` service also mounts the host's
 `$HOME/projects` at `/workspace/projects` so Git can resolve linked worktrees.
 The host directory must already exist. The mount hides any existing content
-at that container path until the container is removed.
+at that container path until the container is removed. This alias is writable.
+Keep recursive cleanup, search and file watchers scoped to the intended
+project so they do not traverse other repositories under `/workspace/projects`.
 
 In a generated workspace, the links under `scripts/` resolve through the
 repository's read-only `/repo/scripts` mount. Stack setup reads that workspace's
