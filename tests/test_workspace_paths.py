@@ -47,11 +47,15 @@ class WorkspacePaths(unittest.TestCase):
         app = volumes["frappe"]
         self.assertEqual(Path(app["/workspace"]["source"]), workspace)
         projects = app["/workspace/projects"]
+        # Compose versions differ on which boolean is omitted in normalized JSON.
+        # Check each explicit guard in the source and reject a rendered true override.
+        declarations = (config / "docker-compose.yml").read_text().split("- type: bind")
         for target in ("/workspace/projects", "/repo/scripts", "/frappebench/.devcontainer"):
             if target in app:
                 self.assertEqual(app[target]["type"], "bind")
-                # Compose omits the default true flag. Require an explicit false.
-                self.assertIs(app[target]["bind"].get("create_host_path"), False)
+                block, = [b for b in declarations if f"target: {target}\n" in b]
+                self.assertIn("create_host_path: false", map(str.strip, block.splitlines()))
+                self.assertFalse((app[target].get("bind") or {}).get("create_host_path"))
         self.assertFalse(projects.get("read_only", False))
         self.assertEqual(Path(projects["source"]), self.home / "projects")
         for name, mounts in volumes.items():
