@@ -26,3 +26,5 @@ jobs:
           persist-credentials: false
       - name: Validate canonical bench configurations without starting services
         run: python3 .bench-init-checker/scripts/check-bench-init.py .
+      - name: Check root and generated workspace mounts offline
+        run: python3 -B tests/test_workspace_paths.py

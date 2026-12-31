@@ -23,6 +23,27 @@ services:
       # Project workspace at a stable path (used by scripts and workers)
       - ../:/workspace:cached
 
+      # Keep Git worktree registrations valid without changing the editor root.
+      - type: bind
+        source: ${HOME:?HOME must be set}/projects
+        target: /workspace/projects
+        bind:
+          create_host_path: false
+
+      # workspaces/<name>/.devcontainer uses shared scripts and its own stack.
+      - type: bind
+        source: ../../../scripts
+        target: /repo/scripts
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: .
+        target: /frappebench/.devcontainer
+        read_only: true
+        bind:
+          create_host_path: false
+
       # Mount Docker socket to enable docker commands inside container
       - /var/run/docker.sock:/var/run/docker.sock:rw
 

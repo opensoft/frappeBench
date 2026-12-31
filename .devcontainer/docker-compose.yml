@@ -26,6 +26,13 @@ services:
       # Project workspace at a stable path (used by scripts and workers)
       - ..:/workspace:cached
 
+      # Keep Git worktree registrations valid without changing the editor root.
+      - type: bind
+        source: ${HOME:?HOME must be set}/projects
+        target: /workspace/projects
+        bind:
+          create_host_path: false
+
       # Mount Docker socket to enable docker commands inside container
       - /var/run/docker.sock:/var/run/docker.sock:rw
 
