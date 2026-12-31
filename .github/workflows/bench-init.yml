@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   validate:
-    runs-on: eagle-linux-ubuntu24
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -26,3 +26,5 @@ jobs:
           persist-credentials: false
       - name: Validate canonical bench configurations without starting services
         run: python3 .bench-init-checker/scripts/check-bench-init.py .
+      - name: Check root and generated workspace mounts offline
+        run: python3 -I -B tests/test_workspace_paths.py

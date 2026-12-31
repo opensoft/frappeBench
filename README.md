@@ -148,6 +148,24 @@ The devcontainer mounts the project at `/workspace` and creates a Frappe bench a
 
 For detailed Layer 2 tools and rationale, see [Architecture Documentation](docs/ARCHITECTURE.md).
 
+### Workspace paths
+
+The editor stays at `/workspace`. The `frappe` service also mounts the host's
+`$HOME/projects` at `/workspace/projects` so Git can resolve linked worktrees.
+The host directory must already exist. The mount hides any existing content
+at that container path until the container is removed. This alias is writable.
+Keep recursive cleanup, search and file watchers scoped to the intended
+project so they do not traverse other repositories under `/workspace/projects`.
+
+In a generated workspace, the links under `scripts/` resolve through the
+repository's read-only `/repo/scripts` mount. Stack setup reads that workspace's
+own `.devcontainer` at `/frappebench/.devcontainer`, also read-only. Keep the
+`workspaces/<name>/.devcontainer` layout so the relative sources resolve.
+Existing containers retain their mounts until recreated.
+
+Run `python3 -B tests/test_workspace_paths.py` with Bash and Docker Compose
+to validate the root, creation and refresh paths without starting services.
+
 ## Notes
 
 - User permissions are configured to match your host user
